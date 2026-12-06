@@ -1,5 +1,5 @@
 import Foundation
-struct Channel: Identifiable, Hashable {
+struct Channel: Identifiable, Hashable, Codable {
     var id: String { url.absoluteString }
     let title: String
     let url: URL

@@ -4,9 +4,7 @@ import AVFoundation
 import WebKit
 import UniformTypeIdentifiers
 
-@main struct iCarPlayPlusApp: App {
-    var body: some Scene { WindowGroup { HomeView() } }
-}
+// The UIKit scene lifecycle now hosts both the phone and the authorized CarPlay scene.
 struct HomeView: View {
     var body: some View {
         TabView {
@@ -34,9 +32,9 @@ struct ConnectionView: View {
                     .font(.footnote).foregroundStyle(.secondary)
             }
             Section("Espelhamento do iPhone") {
-                Text("Abra a Central de Controle do iPhone, toque em Espelhar a Tela e verifique se sua central aparece. Este protótipo não implementa captura de tela própria nem adiciona um ícone ao CarPlay.")
+                Text("Abra a Central de Controle do iPhone, toque em Espelhar a Tela e verifique se sua central aparece. O espelhamento próprio ainda não está implementado. A cena nativa de IPTV depende do entitlement oficial de vídeo do CarPlay.")
             }
-            Section("Build 0.0.1") {
+            Section("Build 0.0.2") {
                 Text("Sem anúncios ou assinaturas. Utiliza APIs públicas. Reproduza vídeos apenas com o veículo estacionado.")
             }
         }.navigationTitle("Conectar")
@@ -44,7 +42,7 @@ struct ConnectionView: View {
 }
 struct TVView: View {
     @State private var address = ""
-    @State private var channels: [Channel] = []
+    @State private var channels: [Channel] = ChannelLibrary.load()
     @State private var search = ""
     @State private var message = ""
     @State private var loading = false
@@ -97,7 +95,9 @@ struct TVView: View {
     }
     private func importData(_ data: Data, base: URL?) throws {
         guard let content = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else { throw URLError(.cannotDecodeContentData) }
-        channels = Playlist.parse(content, base: base)
+        let parsed = Playlist.parse(content, base: base)
+        try ChannelLibrary.save(parsed)
+        channels = parsed
         message = channels.isEmpty ? "Nenhum canal encontrado." : "\(channels.count) canais carregados."
     }
 }

@@ -15,6 +15,11 @@ jobs:
         run: |
           swiftc Sources/Playlist.swift Tests/main.swift -o "$RUNNER_TEMP/playlist-tests"
           "$RUNNER_TEMP/playlist-tests"
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+      - name: Verify SDK
+        run: xcodebuild -version && xcrun --sdk iphoneos --show-sdk-version
       - name: Install XcodeGen
         run: command -v xcodegen >/dev/null || brew install xcodegen
       - name: Generate project and build
@@ -27,10 +32,12 @@ jobs:
           cp -R build/Build/Products/Release-iphoneos/iCarPlayPlus.app Payload/
           test -f Payload/iCarPlayPlus.app/Info.plist
           test -f Payload/iCarPlayPlus.app/iCarPlayPlus
-          zip -qry iCarPlayPlus-0.0.1-unsigned.ipa Payload
-          shasum -a 256 iCarPlayPlus-0.0.1-unsigned.ipa
+          /usr/libexec/PlistBuddy -c 'Print :UIApplicationSceneManifest:UISceneConfigurations:CPTemplateApplicationSceneSessionRoleApplication:0:UISceneDelegateClassName' Payload/iCarPlayPlus.app/Info.plist
+          /usr/libexec/PlistBuddy -c 'Print :com.apple.developer.carplay-video' Config/CarPlayVideo.entitlements
+          zip -qry iCarPlayPlus-0.0.2-unsigned.ipa Payload
+          shasum -a 256 iCarPlayPlus-0.0.2-unsigned.ipa
       - uses: actions/upload-artifact@v4
         with:
-          name: iCarPlayPlus-0.0.1-unsigned
-          path: iCarPlayPlus-0.0.1-unsigned.ipa
+          name: iCarPlayPlus-0.0.2-unsigned
+          path: iCarPlayPlus-0.0.2-unsigned.ipa
           if-no-files-found: error
