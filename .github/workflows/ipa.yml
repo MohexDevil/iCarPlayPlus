@@ -1,0 +1,36 @@
+name: Build unsigned IPA
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test M3U parser
+        run: |
+          swiftc Sources/Playlist.swift Tests/main.swift -o "$RUNNER_TEMP/playlist-tests"
+          "$RUNNER_TEMP/playlist-tests"
+      - name: Install XcodeGen
+        run: command -v xcodegen >/dev/null || brew install xcodegen
+      - name: Generate project and build
+        run: |
+          xcodegen generate
+          xcodebuild -project iCarPlayPlus.xcodeproj -scheme iCarPlayPlus -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/iCarPlayPlus.app Payload/
+          test -f Payload/iCarPlayPlus.app/Info.plist
+          test -f Payload/iCarPlayPlus.app/iCarPlayPlus
+          zip -qry iCarPlayPlus-0.0.1-unsigned.ipa Payload
+          shasum -a 256 iCarPlayPlus-0.0.1-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iCarPlayPlus-0.0.1-unsigned
+          path: iCarPlayPlus-0.0.1-unsigned.ipa
+          if-no-files-found: error

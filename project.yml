@@ -1,0 +1,22 @@
+name: iCarPlayPlus
+options:
+  deploymentTarget:
+    iOS: '17.0'
+targets:
+  iCarPlayPlus:
+    type: application
+    platform: iOS
+    sources: [Sources]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.icarplayplus.app
+        PRODUCT_NAME: iCarPlayPlus
+        INFOPLIST_KEY_CFBundleDisplayName: 'iCarPlay+'
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        MARKETING_VERSION: '0.0.1'
+        CURRENT_PROJECT_VERSION: '1'
+        SWIFT_VERSION: '5.0'
+        TARGETED_DEVICE_FAMILY: '1,2'
+        IPHONEOS_DEPLOYMENT_TARGET: '17.0'
