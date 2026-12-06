@@ -10,6 +10,7 @@ struct HomeView: View {
         TabView {
             NavigationStack { TVView() }.tabItem { Label("IPTV", systemImage: "tv") }
             NavigationStack { BrowserView() }.tabItem { Label("Navegador", systemImage: "globe") }
+            NavigationStack { MirrorView() }.tabItem { Label("Espelhar", systemImage: "rectangle.on.rectangle") }
             NavigationStack { ConnectionView() }.tabItem { Label("Conectar", systemImage: "airplay.video") }
         }
     }
@@ -34,7 +35,7 @@ struct ConnectionView: View {
             Section("Espelhamento do iPhone") {
                 Text("Abra a Central de Controle do iPhone, toque em Espelhar a Tela e verifique se sua central aparece. O espelhamento próprio ainda não está implementado. A cena nativa de IPTV depende do entitlement oficial de vídeo do CarPlay.")
             }
-            Section("Build 0.0.2") {
+            Section("Build 0.0.3") {
                 Text("Sem anúncios ou assinaturas. Utiliza APIs públicas. Reproduza vídeos apenas com o veículo estacionado.")
             }
         }.navigationTitle("Conectar")
@@ -127,12 +128,30 @@ struct PlayerView: View {
 final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate {
     let web = WKWebView(frame: .zero, configuration: WKWebViewConfiguration())
     @Published var error = ""
+    @Published var mediaStatus = ""
     override init() { super.init(); web.navigationDelegate = self; web.allowsBackForwardNavigationGestures = true }
     func go(_ address: String) {
         let raw = address.trimmingCharacters(in: .whitespacesAndNewlines)
         let normalized = raw.contains("://") ? raw : "https://" + raw
         guard let url = URL(string: normalized), let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme), url.host != nil else { error = "Endereço inválido."; return }
         error = ""; web.load(URLRequest(url: url))
+    }
+    func saveVideo() {
+        web.evaluateJavaScript("Array.from(document.querySelectorAll('video,video source')).map(v=>v.currentSrc||v.src).find(s=>/^https?:/.test(s))||''") { [weak self] result, _ in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                let candidate = (result as? String).flatMap(URL.init(string:)) ?? self.web.url
+                guard let url = candidate, ["https","http"].contains(url.scheme ?? ""),
+                      ["m3u8","mp4","mov","m4v"].contains(url.pathExtension.lowercased()) || ((result as? String)?.hasPrefix("http") == true) else {
+                    self.mediaStatus = "Nenhum vídeo direto compatível encontrado. DRM, blob e páginas sem mídia acessível não são suportados."
+                    return
+                }
+                do {
+                    try BrowserMediaLibrary.add(Channel(title: self.web.title ?? "Vídeo web", url: url))
+                    self.mediaStatus = "Vídeo adicionado à lista do CarPlay."
+                } catch { self.mediaStatus = error.localizedDescription }
+            }
+        }
     }
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { self.error = error.localizedDescription }
 }
@@ -157,6 +176,8 @@ struct BrowserView: View {
                 Spacer(); RoutePicker().frame(width: 44, height: 44)
             }.padding(.horizontal)
             if !model.error.isEmpty { Text(model.error).font(.footnote).foregroundStyle(.secondary) }
+            Button("Adicionar vídeo ao CarPlay") { model.saveVideo() }.buttonStyle(.bordered)
+            if !model.mediaStatus.isEmpty { Text(model.mediaStatus).font(.footnote).foregroundStyle(.secondary) }
             BrowserSurface(web: model.web)
         }.navigationTitle("Navegador").navigationBarTitleDisplayMode(.inline)
         .onAppear { if model.web.url == nil { model.go(address) } }

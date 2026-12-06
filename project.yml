@@ -6,7 +6,10 @@ targets:
   iCarPlayPlus:
     type: application
     platform: iOS
-    sources: [Sources]
+    sources: [Sources, Shared]
+    dependencies:
+      - target: MirrorBroadcast
+        embed: true
     info:
       path: Config/Info.plist
       properties:
@@ -23,6 +26,8 @@ targets:
                 UISceneClassName: CPTemplateApplicationScene
                 UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).CarPlaySceneDelegate
         UIBackgroundModes: [audio]
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.icarplayplus.app
@@ -30,8 +35,31 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: Config/Info.plist
         CODE_SIGN_ENTITLEMENTS: Config/CarPlayVideo.entitlements
-        MARKETING_VERSION: '0.0.2'
-        CURRENT_PROJECT_VERSION: '2'
+        MARKETING_VERSION: '0.0.3'
+        CURRENT_PROJECT_VERSION: '3'
         SWIFT_VERSION: '5.0'
         TARGETED_DEVICE_FAMILY: '1,2'
         IPHONEOS_DEPLOYMENT_TARGET: '17.0'
+  MirrorBroadcast:
+    type: app-extension
+    platform: iOS
+    sources: [MirrorBroadcast, Shared]
+    info:
+      path: Config/MirrorInfo.plist
+      properties:
+        CFBundleDisplayName: iCarPlay+ Mirror
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.broadcast-services-upload
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).SampleHandler
+          RPBroadcastProcessMode: RPBroadcastProcessModeSampleBuffer
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.icarplayplus.app.MirrorBroadcast
+        CODE_SIGN_ENTITLEMENTS: Config/MirrorBroadcast.entitlements
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Config/MirrorInfo.plist
+        MARKETING_VERSION: '0.0.3'
+        CURRENT_PROJECT_VERSION: '3'
+        SWIFT_VERSION: '5.0'
+        TARGETED_DEVICE_FAMILY: '1,2'
+        APPLICATION_EXTENSION_API_ONLY: YES
